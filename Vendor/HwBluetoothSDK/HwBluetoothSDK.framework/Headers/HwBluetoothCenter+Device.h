@@ -615,6 +615,9 @@ typedef void (^HwGpsShouldUpdateCallback)(long validStartTime, long validEndTime
 - (HwBluetoothTask *_Nullable) setVibrationSettings:(HwVibrationSettings *_Nonnull)settings
                                            callback:(HwBoolCallback _Nullable)callback;
 
+- (HwBluetoothTask *_Nullable) getAutoDetectWorkoutsSwitchWithCallback:(HwBoolCallback _Nullable)callback;
+- (HwBluetoothTask *_Nullable) setAutoDetectWorkoutsSwitch:(BOOL)on callback:(HwBoolCallback _Nullable)callback;
+
 - (HwBluetoothTask *_Nullable) startSpO2MonitoringWithCallback:(HwBoolCallback _Nullable)callback;
 - (HwBluetoothTask *_Nullable) stopSpO2MonitoringWithCallback:(HwBoolCallback _Nullable)callback;
 

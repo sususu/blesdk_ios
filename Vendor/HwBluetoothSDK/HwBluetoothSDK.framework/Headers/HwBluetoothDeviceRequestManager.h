@@ -56,6 +56,7 @@ typedef NS_ENUM(NSInteger, HwDeviceEvent)
     HwDeviceEventOtaBeat = 0x0b,
     HwDeviceEventSyncLocation = 0x13,
     HwDeviceEventSyncPhoneCalendars = 0x14,
+    HwDeviceEventSyncWorkoutData = 0x16,
 };
 
 typedef NS_ENUM(NSInteger, HwAiType)
@@ -156,6 +157,7 @@ typedef void (^HwNotProperlyWornCallback)(void);
 typedef void (^HwMonitorStateChangedCallback)(HwMonitorDataType type);
 typedef void (^HwSpo2ValueChangedCallback)(NSInteger val,long time);
 typedef void (^HwTimedMeasureCallback)(HwMonitorDataType type, double value, long time);
+typedef void (^HwTimedHeartRateCallback)(NSInteger value, long time, BOOL resting);
 typedef void (^HwGoalUpdatedCallback)(HwGoalType type, NSInteger val);
 typedef void (^HwGoalsUpdatedCallback)(NSArray<HwGoalValue *> *_Nonnull goalValues);
 typedef void (^HwHealthDataUpdatedCallback)(NSInteger step, NSInteger distance, NSInteger calories, NSInteger duration, NSInteger activeCount);
@@ -269,6 +271,9 @@ typedef void (^HwAiSubscriptionInfoRequestCallback)(NSString *_Nullable mac);
 
 - (void) addTimedMeasureCallback:(HwTimedMeasureCallback _Nonnull)callback;
 - (void) removeTimedMeasureCallback:(HwTimedMeasureCallback _Nonnull)callback;
+
+- (void) addTimedHeartRateCallback:(HwTimedHeartRateCallback _Nonnull)callback;
+- (void) removeTimedHeartRateCallback:(HwTimedHeartRateCallback _Nonnull)callback;
 
 - (void) addHeartrateValueChangedCallback:(HwIntValueChangedCallback _Nonnull)callback;
 - (void) removeHeartrateValueChangedCallback:(HwIntValueChangedCallback _Nonnull)callback;

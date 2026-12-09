@@ -10,7 +10,10 @@
 #import "HwBluetoothCenter+User.h"
 #import "HwBluetoothCenter+DrinkWater.h"
 #import "HwBluetoothCenter+PhoneSchedule.h"
+#import "HwPhoneScheduleSync2.h"
+#import "HwPhoneScheduleDateParts.h"
 #import "HwBluetoothCenter+StandingSetting.h"
+#import "HwBluetoothCenter+Probe.h"
 #import "HwBluetoothCenter+Ota.h"
 #import "HwOtaV2Service.h"
 #import "HwMultipleFileTransferModel.h"
@@ -45,12 +48,17 @@
 #import "HwMuslimDayAlert.h"
 #import "HwBluetoothDeviceRequestManager.h"
 #import "HwBluetoothDeviceRequestManager+DrinkWaterRecords.h"
+#import "HwBluetoothDeviceRequestManager+Probe.h"
 
 #import "HwMonitorDataType.h"
 #import "HwManufacturerAdvertiseInfo.h"
 
 #define HwBluetoothSDK_Version @"3.2.17"
 
+/**
+ 3.2.15:
+ 1. Add reminder notify listeners (E0 type 0x1C, aligned with Android ReminderNotify).
+ */
 typedef NS_ENUM(NSInteger, HWPlatformType) {
     HWPlatformTypeSifli = 0,
     HWPlatformTypeRealtek,
@@ -702,6 +710,9 @@ Start to bind with watch
 - (void) addTimedMeasureListener:(HwTimedMeasureCallback _Nonnull)callback;
 - (void) removeTimedMeasureListener:(HwTimedMeasureCallback _Nonnull)callback;
 
+- (void) addTimedHeartRateListener:(HwTimedHeartRateCallback _Nonnull)callback;
+- (void) removeTimedHeartRateListener:(HwTimedHeartRateCallback _Nonnull)callback;
+
 - (void) addHeartrateValueChangedListener:(HwIntValueChangedCallback _Nonnull)callback;
 - (void) removeHeartrateValueChangedListener:(HwIntValueChangedCallback _Nonnull)callback;
 - (void) removeAllHeartrateValueChangedListeners;
@@ -1290,6 +1301,10 @@ typedef void (^HwHeartrateAlarmCallback)(HwHeartrateAlarm *_Nullable hrAlarm, NS
 - (void) getLowBatteryReminderSwitchWithCallback:(HwBoolCallback _Nullable)callback;
 - (void) setLowBatteryReminderSwitch:(BOOL)on
                             callback:(HwBoolCallback _Nullable)callback;
+
+- (void) getAutoDetectWorkoutsSwitchWithCallback:(HwBoolCallback _Nullable)callback;
+- (void) setAutoDetectWorkoutsSwitch:(BOOL)on callback:(HwBoolCallback _Nullable)callback;
+
 - (void) getAODEnableWithCallback:(HwBoolCallback _Nonnull)callback;
 - (void) setAODEnable:(BOOL)on
              callback:(HwBoolCallback _Nonnull)callback;
@@ -1349,6 +1364,10 @@ typedef void (^HwHeartrateAlarmCallback)(HwHeartrateAlarm *_Nullable hrAlarm, NS
 
 #pragma mark - Drink water records
 - (void) getAvailableDrinkWaterRecordIdsWithCallback:(HwDrinkWaterRecordIdsCallback _Nonnull)callback;
+/*! @brief
+ 查询喝水设置（0x9B / 0x70 / 类型 0x00）。
+ 回调同时返回编号 0 目标汇总与编号 1~255 记录列表。
+ */
 - (void) getAllDrinkWaterRecordsWithCallback:(HwDrinkWaterRecordsCallback _Nonnull)callback;
 - (void) addDrinkWaterRecord:(HwDrinkWaterRecord *_Nonnull)record callback:(HwBoolCallback _Nullable)callback;
 - (void) editDrinkWaterRecord:(HwDrinkWaterRecord *_Nonnull)record callback:(HwBoolCallback _Nullable)callback;
@@ -1362,9 +1381,35 @@ typedef void (^HwHeartrateAlarmCallback)(HwHeartrateAlarm *_Nullable hrAlarm, NS
 #pragma mark - Phone schedule sync
 - (void) syncPhoneSchedules:(NSArray<HwPhoneScheduleEvent *> *_Nonnull)events callback:(HwBoolCallback _Nullable)callback;
 
+/*! @brief
+ 同步手机日程 2（0x75 新协议：开始→删除→增改→结束，全部写完后等一条应答）。
+ 覆盖式：只传 events，可传空列表清空。
+ 增量式：events 增改，deleteIds 删除；增改数 ≤ 20（删除不计）。
+ */
+- (void) syncPhoneSchedules2:(HwPhoneScheduleSync2 *_Nonnull)sync callback:(HwBoolCallback _Nullable)callback;
+
+/*! @brief
+ 获取全部手机日程（0x75 / 0x70：先查个数再拉取，一帧一条）。
+ */
+- (void) getPhoneSchedulesWithCallback:(HwPhoneSchedulesCallback _Nonnull)callback;
+
 #pragma mark - Standing setting
 - (void) getStandingSettingWithCallback:(HwStandingSettingCallback _Nonnull)callback;
 - (void) setStandingSetting:(HwStandingSetting *_Nonnull)setting callback:(HwBoolCallback _Nullable)callback;
+
+#pragma mark - Probe heartbeat
+/*! @brief
+ 监听设备发起的心跳包（0xD8 / 操作码 0x15）。
+ timestamp 为手机收到该包的本地时间，单位毫秒。
+ */
+- (void) addProbeListener:(HwProbeCallback _Nonnull)callback;
+- (void) removeProbeListener:(HwProbeCallback _Nonnull)callback;
+- (void) removeAllProbeListeners;
+/*! @brief
+ 设置心跳包周期（通用设置 0x63 / 0x71 / 0x16）。
+ 内容为 4 字节，单位分钟。0 表示关闭。
+ */
+- (void) setProbeInterval:(NSInteger)minutes callback:(HwBoolCallback _Nullable)callback;
 
 #pragma mark - Workout APIs
 - (void) getWorkoutsWithCallback:(HwWorkoutsCallback _Nonnull)callback;

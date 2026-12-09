@@ -29,6 +29,15 @@
 "probe_device_disabled" = "Device heartbeat reporting is off.";
 "probe_interval_saved" = "Device heartbeat interval set to %ld min.";
 "probe_setting_rejected" = "The device rejected the heartbeat setting.";
+"weather_switch_title" = "Weather Switch";
+"weather_switch_get" = "Read Weather Switch";
+"weather_switch_on" = "Turn Weather On";
+"weather_switch_off" = "Turn Weather Off";
+"weather_switch_reading" = "Reading the weather switch…";
+"weather_switch_saving" = "Saving the weather switch…";
+"weather_switch_value" = "Weather switch: %@";
+"weather_switch_set_ok" = "Weather switch set to %@";
+"weather_switch_rejected" = "The device did not confirm the weather switch.";
 "step_pending" = "○ Pending";
 "step_running" = "● Running";
 "step_done" = "✓ Done";

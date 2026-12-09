@@ -1831,9 +1831,15 @@ NSArray<HwWeatherInfo *> *forecast = ...;
 [sdk getWeatherUnitWithCallback:^(HwWeatherUnit unit, NSError *error) { }];
 
 [sdk addCurrentWeatherUnitChangedCallback:^(HwWeatherUnit unit) { }];
+
+// 天气功能开关（0x22 / 0x02）。查询结果里的 BOOL 是开关状态，不是操作成败。
+[sdk getWeatherFeatureSwitchWithCallback:^(BOOL on, NSError *error) { }];
+[sdk setWeatherFeatureSwitch:YES callback:^(BOOL success, NSError *error) { }];
 ```
 
 手表主动索要天气时，通过设备事件 listener（§20）回填。
+
+Demo 入口：**首页 → 提醒与日常 → 天气开关**。与 Android 示例一样提供查询、打开、关闭三个操作。实现见 [FeatureViewControllers.swift](BleSdkDemo/Sources/UI/Features/FeatureViewControllers.swift) 的 `WeatherSwitchViewController`。
 
 ---
 

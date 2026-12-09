@@ -134,6 +134,7 @@ final class HomeViewController: UIViewController, UIGestureRecognizerDelegate {
         daily.addArrangedSubview(UIHelpers.makeGrid([
             makeAction("alarms", action: #selector(tapAlarms)),
             makeAction("raise_hand_light", action: #selector(tapRaiseHand)),
+            makeAction("weather_switch_title", action: #selector(tapWeatherSwitch)),
             makeAction("jieli_alarms", action: #selector(tapJieliAlarms)),
             makeAction("jieli_reminder_notify", action: #selector(tapReminderNotify)),
             makeAction("notify", action: #selector(tapNotify)),
@@ -693,6 +694,11 @@ final class HomeViewController: UIViewController, UIGestureRecognizerDelegate {
     @objc private func tapRaiseHand() {
         guard requireConnectedFeature() else { return }
         navigationController?.pushViewController(RaiseHandLightViewController(), animated: true)
+    }
+
+    @objc private func tapWeatherSwitch() {
+        guard requireConnectedFeature() else { return }
+        navigationController?.pushViewController(WeatherSwitchViewController(), animated: true)
     }
     @objc private func tapReminderNotify() {
         navigationController?.pushViewController(JieliReminderNotifyViewController(), animated: true)

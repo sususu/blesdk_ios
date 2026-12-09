@@ -846,6 +846,11 @@ Start to bind with watch
 - (void) setWeatherUnit:(HwWeatherUnit)unit
                callback:(HwBoolCallback _Nullable)callback;
 
+- (void) getWeatherFeatureSwitchWithCallback:(HwBoolCallback _Nonnull)callback;
+
+- (void) setWeatherFeatureSwitch:(BOOL)on
+                        callback:(HwBoolCallback _Nullable)callback;
+
 /*! @brief
  获取系统的语言类型（非蓝牙指令）[get system language]
  

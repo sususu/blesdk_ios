@@ -159,6 +159,63 @@ final class ProbeViewController: FeatureBaseViewController {
     }
 }
 
+/// Query and set the device weather feature switch (0x22 / 0x02).
+/// Same three actions as the Android alarm-switch examples: read, turn on, turn off.
+final class WeatherSwitchViewController: FeatureBaseViewController {
+    override func viewDidLoad() {
+        title = L10n.tr("weather_switch_title")
+        super.viewDidLoad()
+    }
+
+    override func buildActions() {
+        addAction(L10n.tr("weather_switch_get")) { [weak self] in self?.query() }
+        addAction(L10n.tr("weather_switch_on")) { [weak self] in self?.update(true) }
+        addAction(L10n.tr("weather_switch_off")) { [weak self] in self?.update(false) }
+    }
+
+    private func query() {
+        guard repo.isConnected() else {
+            statusLabel.text = L10n.tr("status_need_connect")
+            return
+        }
+        run(L10n.tr("weather_switch_reading")) { done in
+            self.repo.sdk.getWeatherFeatureSwitch { on, error in
+                DispatchQueue.main.async {
+                    if let error {
+                        done(.failure(error))
+                    } else {
+                        done(.success(L10n.tr("weather_switch_value", self.switchText(on))))
+                    }
+                }
+            }
+        }
+    }
+
+    private func update(_ on: Bool) {
+        guard repo.isConnected() else {
+            statusLabel.text = L10n.tr("status_need_connect")
+            return
+        }
+        run(L10n.tr("weather_switch_saving")) { done in
+            self.repo.sdk.setWeatherFeatureSwitch(on) { success, error in
+                DispatchQueue.main.async {
+                    if let error {
+                        done(.failure(error))
+                    } else if success {
+                        done(.success(L10n.tr("weather_switch_set_ok", self.switchText(on))))
+                    } else {
+                        done(.failure(SdkError(code: -1, message: L10n.tr("weather_switch_rejected"))))
+                    }
+                }
+            }
+        }
+    }
+
+    private func switchText(_ on: Bool) -> String {
+        L10n.tr(on ? "alarms_on" : "alarms_off")
+    }
+}
+
 final class GoalsViewController: FeatureBaseViewController {
     override func viewDidLoad() {
         title = L10n.tr("goals")

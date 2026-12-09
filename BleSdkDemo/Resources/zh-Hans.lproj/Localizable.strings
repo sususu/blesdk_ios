@@ -29,6 +29,15 @@
 "probe_device_disabled" = "设备心跳上报已关闭。";
 "probe_interval_saved" = "设备心跳周期已设为 %ld 分钟。";
 "probe_setting_rejected" = "设备拒绝了心跳周期设置。";
+"weather_switch_title" = "天气开关";
+"weather_switch_get" = "查询天气开关";
+"weather_switch_on" = "打开天气";
+"weather_switch_off" = "关闭天气";
+"weather_switch_reading" = "正在查询天气开关…";
+"weather_switch_saving" = "正在设置天气开关…";
+"weather_switch_value" = "天气开关：%@";
+"weather_switch_set_ok" = "天气开关已设为%@";
+"weather_switch_rejected" = "设备未确认天气开关设置。";
 "step_pending" = "○ 待执行";
 "step_running" = "● 执行中";
 "step_done" = "✓ 完成";

@@ -24,6 +24,8 @@ final class JieliHealthSyncViewController: UIViewController {
         ActionItem(titleKey: "jieli_get_skin_temperature", action: { [weak self] in self?.getSkinTemperature() }),
         ActionItem(titleKey: "jieli_get_sport_detail", action: { [weak self] in self?.getSportDetail() }),
         ActionItem(titleKey: "jieli_get_workouts", action: { [weak self] in self?.getWorkouts() }),
+        ActionItem(titleKey: "jieli_get_training_load", action: { [weak self] in self?.getTrainingLoad() }),
+        ActionItem(titleKey: "jieli_get_pai", action: { [weak self] in self?.getPAI() }),
         ActionItem(titleKey: "jieli_delete_sleep", action: { [weak self] in self?.confirmDelete(titleKey: "jieli_delete_sleep", operation: self?.repo.deleteSleep) }),
         ActionItem(titleKey: "jieli_delete_heart_rate", action: { [weak self] in self?.confirmDelete(titleKey: "jieli_delete_heart_rate", operation: self?.repo.deleteHeartRate) }),
         ActionItem(titleKey: "jieli_delete_stress", action: { [weak self] in self?.confirmDelete(titleKey: "jieli_delete_stress", operation: self?.repo.deleteStress) }),
@@ -31,7 +33,9 @@ final class JieliHealthSyncViewController: UIViewController {
         ActionItem(titleKey: "jieli_delete_breaths", action: { [weak self] in self?.confirmDelete(titleKey: "jieli_delete_breaths", operation: self?.repo.deleteBreaths) }),
         ActionItem(titleKey: "jieli_delete_skin_temperature", action: { [weak self] in self?.confirmDelete(titleKey: "jieli_delete_skin_temperature", operation: self?.repo.deleteSkinTemperature) }),
         ActionItem(titleKey: "jieli_delete_sport_detail", action: { [weak self] in self?.confirmDelete(titleKey: "jieli_delete_sport_detail", operation: self?.repo.deleteSportDetail) }),
-        ActionItem(titleKey: "jieli_delete_workouts", action: { [weak self] in self?.confirmDelete(titleKey: "jieli_delete_workouts", operation: self?.repo.deleteWorkouts) })
+        ActionItem(titleKey: "jieli_delete_workouts", action: { [weak self] in self?.confirmDelete(titleKey: "jieli_delete_workouts", operation: self?.repo.deleteWorkouts) }),
+        ActionItem(titleKey: "jieli_delete_training_load", action: { [weak self] in self?.confirmDelete(titleKey: "jieli_delete_training_load", operation: self?.repo.deleteTrainingLoad) }),
+        ActionItem(titleKey: "jieli_delete_pai", action: { [weak self] in self?.confirmDelete(titleKey: "jieli_delete_pai", operation: self?.repo.deletePAI) })
     ]
     private lazy var actionCollectionView: UICollectionView = {
         let layout = UICollectionViewFlowLayout()
@@ -278,6 +282,42 @@ final class JieliHealthSyncViewController: UIViewController {
                 return result
             }
         )
+    }
+
+    private func getTrainingLoad() {
+        request(title: L10n.tr("jieli_get_training_load"), operation: repo.getTrainingLoad) { [weak self] list in
+            guard let self else { return [] }
+            return list.compactMap { $0 as? HwTrainingLoad }
+                .sorted { $0.time > $1.time }
+                .enumerated().map { offset, item in
+                    ResultRow(
+                        index: offset + 1,
+                        title: L10n.tr("jieli_training_load_value", item.trainingLoad),
+                        detail: L10n.tr("jieli_data_time", self.formatTime(item.time))
+                    )
+                }
+        }
+    }
+
+    private func getPAI() {
+        request(title: L10n.tr("jieli_get_pai"), operation: repo.getPAI) { [weak self] list in
+            guard let self else { return [] }
+            return list.compactMap { $0 as? HwPAI }
+                .sorted { $0.time > $1.time }
+                .enumerated().map { offset, item in
+                    let breakdown = L10n.tr(
+                        "jieli_pai_breakdown",
+                        item.lowValue, item.lowDuration,
+                        item.medialValue, item.medialDuration,
+                        item.highValue, item.highDuration
+                    )
+                    return ResultRow(
+                        index: offset + 1,
+                        title: L10n.tr("jieli_pai_value", item.totalValue),
+                        detail: L10n.tr("jieli_data_time", self.formatTime(item.time)) + "\n" + breakdown
+                    )
+                }
+        }
     }
 
     private func request(title: String,

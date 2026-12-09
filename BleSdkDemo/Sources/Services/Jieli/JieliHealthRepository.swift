@@ -58,6 +58,18 @@ final class JieliHealthRepository {
         }
     }
 
+    func getTrainingLoad(completion: @escaping (Result<[Any], Error>) -> Void) {
+        center.getTrainingLoadBigData { list, error in
+            Self.complete(list, error: error, completion: completion)
+        }
+    }
+
+    func getPAI(completion: @escaping (Result<[Any], Error>) -> Void) {
+        center.getPaiBigData { list, error in
+            Self.complete(list, error: error, completion: completion)
+        }
+    }
+
     func deleteSleep(completion: @escaping (Result<Void, Error>) -> Void) {
         sdk.deleteSleeps { success, error in
             Self.completeDelete(success, error: error, completion: completion)
@@ -102,6 +114,18 @@ final class JieliHealthRepository {
 
     func deleteWorkouts(completion: @escaping (Result<Void, Error>) -> Void) {
         sdk.deleteWorkouts { success, error in
+            Self.completeDelete(success, error: error, completion: completion)
+        }
+    }
+
+    func deleteTrainingLoad(completion: @escaping (Result<Void, Error>) -> Void) {
+        center.delTrainingLoadBigData { success, error in
+            Self.completeDelete(success, error: error, completion: completion)
+        }
+    }
+
+    func deletePAI(completion: @escaping (Result<Void, Error>) -> Void) {
+        center.delPaiBigData { success, error in
             Self.completeDelete(success, error: error, completion: completion)
         }
     }

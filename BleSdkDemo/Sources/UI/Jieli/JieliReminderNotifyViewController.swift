@@ -5,6 +5,9 @@ final class JieliReminderNotifyViewController: UIViewController {
     private let statusLabel = UIHelpers.makeLabel("", style: .subheadline)
     private let permissionLabel = UIHelpers.makeLabel("", style: .footnote)
     private let goalLabel = UIHelpers.makeLabel("", style: .footnote)
+    private let workoutLabel = UIHelpers.makeLabel("", style: .footnote)
+    private let startWorkoutButton = UIHelpers.makeButton(L10n.tr("jl_notify_workout_start"))
+    private let endWorkoutButton = UIHelpers.makeButton(L10n.tr("jl_notify_workout_end"))
     private let eventsView = UITextView()
     private let startButton = UIHelpers.makeButton(L10n.tr("jl_notify_start"), primary: true)
     private let stopButton = UIHelpers.makeButton(L10n.tr("jl_notify_stop"))
@@ -17,6 +20,8 @@ final class JieliReminderNotifyViewController: UIViewController {
         startButton.addTarget(self, action: #selector(start), for: .touchUpInside)
         stopButton.addTarget(self, action: #selector(stop), for: .touchUpInside)
         clearButton.addTarget(self, action: #selector(clear), for: .touchUpInside)
+        startWorkoutButton.addTarget(self, action: #selector(startWorkout), for: .touchUpInside)
+        endWorkoutButton.addTarget(self, action: #selector(endWorkout), for: .touchUpInside)
         let permissionButton = UIHelpers.makeButton(L10n.tr("jl_notify_permission"))
         permissionButton.addTarget(self, action: #selector(requestPermission), for: .touchUpInside)
         let settingsButton = UIHelpers.makeButton(L10n.tr("jl_notify_settings"))
@@ -52,6 +57,7 @@ final class JieliReminderNotifyViewController: UIViewController {
             UIHelpers.makeCard([typesButton, types]),
             UIHelpers.makeCard([UIHelpers.makeGrid([permissionButton, settingsButton]), note], title: L10n.tr("jl_notify_permission")),
             UIHelpers.makeCard([goalLabel], title: L10n.tr("jl_notify_goal_title")),
+            UIHelpers.makeCard([workoutLabel, UIHelpers.makeGrid([startWorkoutButton, endWorkoutButton])], title: L10n.tr("jl_notify_workout_title")),
             UIHelpers.makeCard([eventsView], title: L10n.tr("jl_notify_events"))
         ])
         UIHelpers.installScrollableContent(content, in: view)
@@ -71,6 +77,8 @@ final class JieliReminderNotifyViewController: UIViewController {
     @objc private func start() { manager.start() }
     @objc private func stop() { manager.stop() }
     @objc private func clear() { manager.clearHistory() }
+    @objc private func startWorkout() { manager.startWorkout() }
+    @objc private func endWorkout() { manager.endWorkout() }
     @objc private func requestPermission() { manager.requestNotificationPermission() }
     @objc private func openSettings() {
         guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
@@ -81,9 +89,12 @@ final class JieliReminderNotifyViewController: UIViewController {
         statusLabel.text = manager.status + (manager.isListening && !BleRepository.shared.isConnected() ? "\n" + L10n.tr("status_need_connect") : "")
         permissionLabel.text = manager.notificationStatus
         goalLabel.text = manager.goalSummary.isEmpty ? L10n.tr("jl_notify_goal_idle") : manager.goalSummary
+        workoutLabel.text = manager.workoutSummary.isEmpty ? L10n.tr("jl_notify_workout_idle") : manager.workoutSummary
+        startWorkoutButton.isEnabled = manager.canStartWorkout
+        endWorkoutButton.isEnabled = manager.canEndWorkout
         startButton.isEnabled = !manager.isListening && BleRepository.shared.isConnected() && BleRepository.shared.loadBoundDevice() != nil
         stopButton.isEnabled = manager.isListening
-        clearButton.isEnabled = !manager.history.events.isEmpty || !manager.goalSummary.isEmpty
+        clearButton.isEnabled = !manager.history.events.isEmpty || !manager.goalSummary.isEmpty || manager.hasWorkoutResult
         let text = manager.history.events.map { event in
             let time = DateFormatter.localizedString(from: event.date, dateStyle: .short, timeStyle: .medium)
             return "\(time) · \(event.typeTitle)\n\(event.message)"

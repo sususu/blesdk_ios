@@ -223,12 +223,15 @@ final class JieliManualMeasureViewController: UITableViewController {
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work)
     }
 
-    private func receive(_ value: Double, time: Date = Date()) {
+    private func receive(_ value: Double, time: Date = Date(), resting: Bool = false) {
         guard state == .starting || state == .measuring,
               value.isFinite, metrics[selected].range.contains(value) else { return }
         hasValue = true
         valueText = metrics[selected].type == .skinTemperature ? String(format: "%.1f", value) : String(Int(value))
         timeText = DateFormatter.localizedString(from: time, dateStyle: .short, timeStyle: .medium)
+        if resting {
+            timeText = L10n.tr("jieli_measure_resting_hr") + "\n" + timeText
+        }
         tableView.reloadData()
     }
 
@@ -240,6 +243,14 @@ final class JieliManualMeasureViewController: UITableViewController {
         case .heartRate:
             sdk.addHeartrateValueChangedListener(integer)
             removals.append { [sdk] in sdk.removeHeartrateValueChangedListener(integer) }
+            let timed: HwTimedHeartRateCallback = { [weak self] value, timeMs, resting in
+                guard timeMs > 0 else { return }
+                self?.deliver(token) { controller in
+                    controller.receive(Double(value), time: Date(timeIntervalSince1970: Double(timeMs) / 1000), resting: resting)
+                }
+            }
+            sdk.addTimedHeartRateListener(timed)
+            removals.append { [sdk] in sdk.removeTimedHeartRateListener(timed) }
         case .HRV:
             sdk.addRealtimeHRVUpdateListener(integer)
             removals.append { [sdk] in sdk.removeRealtimeHRVUpdateListener(integer) }

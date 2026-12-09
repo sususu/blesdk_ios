@@ -155,7 +155,8 @@ final class HomeViewController: UIViewController, UIGestureRecognizerDelegate {
         maintenance.addArrangedSubview(UIHelpers.makeGrid([
             makeAction("agps", action: #selector(tapAgps)),
             makeAction("ota", action: #selector(tapOta)),
-            makeAction("jieli_ota", action: #selector(tapJieliOta))
+            makeAction("jieli_ota", action: #selector(tapJieliOta)),
+            makeAction("probe_title", action: #selector(tapProbe))
         ]))
     }
 
@@ -695,6 +696,11 @@ final class HomeViewController: UIViewController, UIGestureRecognizerDelegate {
     }
     @objc private func tapReminderNotify() {
         navigationController?.pushViewController(JieliReminderNotifyViewController(), animated: true)
+    }
+
+    @objc private func tapProbe() {
+        guard requireConnectedFeature() else { return }
+        navigationController?.pushViewController(ProbeViewController(), animated: true)
     }
 
     @objc private func reminderUpdated(_ note: Notification) {

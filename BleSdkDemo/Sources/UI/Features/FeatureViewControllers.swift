@@ -70,6 +70,95 @@ class FeatureBaseViewController: UIViewController {
     }
 }
 
+final class ProbeViewController: FeatureBaseViewController {
+    // Register once because Swift can bridge the same closure to different Objective-C blocks.
+    private static let registerProbeListener: Void = {
+        HwBluetoothSDK.sharedInstance().addProbeListener { mac, timestamp in
+            DispatchQueue.main.async {
+                guard let page = listeningPage else { return }
+                let date = Date(timeIntervalSince1970: Double(timestamp) / 1000)
+                let time = DateFormatter.localizedString(from: date, dateStyle: .short, timeStyle: .medium)
+                page.lastProbeLabel.text = L10n.tr("probe_received", mac, time)
+            }
+        }
+    }()
+    private static weak var listeningPage: ProbeViewController?
+
+    private let intervalField = UITextField()
+    private let lastProbeLabel = UIHelpers.makeLabel("", style: .footnote)
+
+    override func viewDidLoad() {
+        title = L10n.tr("probe_title")
+        super.viewDidLoad()
+    }
+
+    override func buildActions() {
+        let intervalLabel = L10n.tr("probe_interval_hint")
+        intervalField.accessibilityLabel = intervalLabel
+        intervalField.text = "1"
+        intervalField.keyboardType = .numberPad
+        intervalField.borderStyle = .roundedRect
+        actionsStack.addArrangedSubview(UIHelpers.makeLabel(intervalLabel, style: .footnote))
+        actionsStack.addArrangedSubview(intervalField)
+        actionsStack.addArrangedSubview(lastProbeLabel)
+        lastProbeLabel.text = L10n.tr("probe_stopped")
+
+        addAction(L10n.tr("probe_start")) { [weak self] in self?.startListening() }
+        addAction(L10n.tr("probe_stop")) { [weak self] in self?.stopListening() }
+        addAction(L10n.tr("probe_apply")) { [weak self] in self?.setInterval() }
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        stopListening()
+    }
+
+    private func startListening() {
+        guard repo.isConnected() else {
+            lastProbeLabel.text = L10n.tr("status_need_connect")
+            return
+        }
+        guard Self.listeningPage !== self else { return }
+        _ = Self.registerProbeListener
+        Self.listeningPage = self
+        lastProbeLabel.text = L10n.tr("probe_waiting")
+    }
+
+    private func stopListening() {
+        if Self.listeningPage === self { Self.listeningPage = nil }
+        lastProbeLabel.text = L10n.tr("probe_stopped")
+    }
+
+    private func setInterval() {
+        intervalField.resignFirstResponder()
+        guard repo.isConnected() else {
+            statusLabel.text = L10n.tr("status_need_connect")
+            return
+        }
+        let text = intervalField.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard let minutes = Int32(text), minutes >= 0 else {
+            statusLabel.text = L10n.tr("probe_invalid_interval")
+            return
+        }
+        run(L10n.tr("jieli_settings_saving")) { done in
+            repo.sdk.setProbeInterval(Int(minutes)) { success, error in
+                DispatchQueue.main.async {
+                    if let error {
+                        done(.failure(error))
+                    } else if success {
+                        let message = minutes == 0
+                            ? L10n.tr("probe_device_disabled")
+                            : L10n.tr("probe_interval_saved", Int(minutes))
+                        done(.success(message))
+                    } else {
+                        done(.failure(SdkError(code: -1, message: L10n.tr("probe_setting_rejected"))))
+                    }
+                }
+            }
+        }
+    }
+}
+
 final class GoalsViewController: FeatureBaseViewController {
     override func viewDidLoad() {
         title = L10n.tr("goals")

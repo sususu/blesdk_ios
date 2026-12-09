@@ -25,6 +25,26 @@ final class JieliReminderNotifyManager: NSObject {
     private var pendingGoal = false
     private var goalWaitStarted: TimeInterval = 0
 
+    private enum WorkoutPhase { case starting, active, stopping, waiting, reading }
+    private struct WorkoutSession {
+        let id = UUID()
+        let deviceUUID: String
+        let startTime = Date().timeIntervalSince1970 * 1000
+        var phase: WorkoutPhase = .starting
+        var syncSignaled = false
+    }
+
+    private var workout: WorkoutSession?
+    private var workoutFetchWork: DispatchWorkItem?
+    private var workoutFallbackDeadline: DispatchTime?
+    private(set) var workoutSummary = ""
+    var canStartWorkout: Bool {
+        guard workout == nil, goalRequest == nil, !repo.isTransferring, repo.isConnected(),
+              let mac = repo.loadBoundDevice()?.macAddress else { return false }
+        return repo.connectedMac()?.caseInsensitiveCompare(mac) == .orderedSame
+    }
+    var canEndWorkout: Bool { workout?.phase == .active && repo.isConnected() }
+    var hasWorkoutResult: Bool { workout == nil && !workoutSummary.isEmpty }
     var isListening: Bool { callback != nil }
 
     func install() {
@@ -32,12 +52,141 @@ final class JieliReminderNotifyManager: NSObject {
         installed = true
         NotificationCenter.default.addObserver(self, selector: #selector(becameActive), name: UIApplication.didBecomeActiveNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(enteredBackground), name: UIApplication.didEnterBackgroundNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(deviceDidRequestWorkoutSync), name: .deviceWorkoutSyncRequested, object: nil)
+        repo.center.addDeviceEventCallback { event in
+            guard event == .syncWorkoutData else { return }
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(name: .deviceWorkoutSyncRequested, object: nil)
+            }
+        }
+        repo.sdk.addWorkoutStateUpdatedCallback { [weak self] stopped in
+            guard stopped else { return }
+            DispatchQueue.main.async {
+                guard let self, let workout = self.workout, workout.phase == .active else { return }
+                self.beginWorkoutFetch(for: workout.id)
+            }
+        }
         repo.addConnectionHandler { [weak self] _ in
             guard let self else { return }
             self.syncWithBindState()
             if !self.repo.isConnected() { self.clearGoalSync() }
+            if let workout = self.workout,
+               !self.repo.isConnected() || self.repo.connectedUUID() != workout.deviceUUID {
+                self.finishWorkout(L10n.tr("status_need_connect"))
+            }
             self.changed()
         }
+    }
+
+    func startWorkout() {
+        guard canStartWorkout, let deviceUUID = repo.connectedUUID() else { return }
+        let session = WorkoutSession(deviceUUID: deviceUUID)
+        workout = session
+        updateWorkoutSummary(L10n.tr("jl_notify_workout_starting"))
+        repo.sdk.startWorkout(with: .typeOutdoorWalking) { [weak self] success, error in
+            DispatchQueue.main.async {
+                guard let self, self.isCurrentWorkout(session.id) else { return }
+                guard success, error == nil else {
+                    self.finishWorkout(error?.localizedDescription ?? L10n.tr("feature_failed"))
+                    return
+                }
+                self.workout?.phase = .active
+                self.updateWorkoutSummary(L10n.tr("jl_notify_workout_active"))
+            }
+        }
+    }
+
+    func endWorkout() {
+        guard canEndWorkout, let id = workout?.id else { return }
+        workout?.phase = .stopping
+        updateWorkoutSummary(L10n.tr("jl_notify_workout_stopping"))
+        repo.sdk.stopWorkout { [weak self] success, error in
+            DispatchQueue.main.async {
+                guard let self, self.isCurrentWorkout(id) else { return }
+                if !success && (error == nil || (error as NSError?)?.code == 65) {
+                    self.workout?.phase = .active
+                    self.workout?.syncSignaled = false
+                    self.updateWorkoutSummary(error?.localizedDescription ?? L10n.tr("feature_failed"))
+                    return
+                }
+                self.beginWorkoutFetch(for: id)
+            }
+        }
+    }
+
+    @objc private func deviceDidRequestWorkoutSync() {
+        guard let session = workout, isCurrentWorkout(session.id),
+              session.phase == .stopping || session.phase == .waiting else { return }
+        workout?.syncSignaled = true
+        if session.phase == .waiting, let deadline = workoutFallbackDeadline {
+            fetchWorkout(session.id, retryAt: deadline)
+        }
+    }
+
+    private func beginWorkoutFetch(for id: UUID) {
+        guard isCurrentWorkout(id) else { return }
+        let fallback = DispatchTime.now() + 5
+        if workout?.syncSignaled == true {
+            fetchWorkout(id, retryAt: fallback)
+            return
+        }
+        workout?.phase = .waiting
+        workoutFallbackDeadline = fallback
+        updateWorkoutSummary(L10n.tr("jl_notify_workout_pending"))
+        scheduleWorkoutFetch(id, at: fallback)
+    }
+
+    private func scheduleWorkoutFetch(_ id: UUID, at deadline: DispatchTime) {
+        workoutFetchWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.isCurrentWorkout(id), self.workout?.phase == .waiting else { return }
+            self.fetchWorkout(id, retryAt: nil)
+        }
+        workoutFetchWork = work
+        DispatchQueue.main.asyncAfter(deadline: deadline, execute: work)
+    }
+
+    private func fetchWorkout(_ id: UUID, retryAt: DispatchTime?) {
+        guard let session = workout, isCurrentWorkout(id) else { return }
+        workoutFetchWork?.cancel()
+        workoutFetchWork = nil
+        workoutFallbackDeadline = nil
+        workout?.phase = .reading
+        updateWorkoutSummary(L10n.tr(retryAt == nil ? "jl_notify_workout_fallback" : "jl_notify_workout_received"))
+        JieliHealthRepository.shared.getWorkouts { [weak self] result in
+            guard let self, self.isCurrentWorkout(id) else { return }
+            if case .success(let records) = result,
+               let latest = records.compactMap({ $0 as? HwWorkout }).max(by: { $0.endTime < $1.endTime }),
+               abs(Double(latest.startTime) - session.startTime) < 20_000 {
+                self.finishWorkout(L10n.tr("jl_notify_workout_synced"))
+            } else if let retryAt {
+                self.workout?.phase = .waiting
+                self.updateWorkoutSummary(L10n.tr("jl_notify_workout_retry"))
+                self.scheduleWorkoutFetch(id, at: retryAt)
+            } else if case .failure(let error) = result {
+                self.finishWorkout(error.localizedDescription)
+            } else {
+                self.finishWorkout(L10n.tr("jl_notify_workout_missing"))
+            }
+        }
+    }
+
+    private func isCurrentWorkout(_ id: UUID) -> Bool {
+        guard let workout, workout.id == id else { return false }
+        return repo.isConnected() && repo.connectedUUID() == workout.deviceUUID
+    }
+
+    private func finishWorkout(_ summary: String) {
+        workoutFetchWork?.cancel()
+        workoutFetchWork = nil
+        workoutFallbackDeadline = nil
+        workout = nil
+        updateWorkoutSummary(summary)
+    }
+
+    private func updateWorkoutSummary(_ summary: String) {
+        workoutSummary = summary
+        changed(log: summary)
     }
 
     func start() {
@@ -102,6 +251,7 @@ final class JieliReminderNotifyManager: NSObject {
     func clearHistory() {
         history.clear()
         goalSummary = ""
+        if hasWorkoutResult { workoutSummary = "" }
         changed()
     }
 
@@ -282,7 +432,7 @@ final class JieliReminderNotifyManager: NSObject {
         // Wait while other feature pages, a home operation, or a file transfer owns the device.
         let top = topViewController()
         let homeReady = (top as? HomeViewController).map { !$0.isPerformingOperation } ?? false
-        if repo.isTransferring || UIApplication.shared.applicationState != .active
+        if workout != nil || repo.isTransferring || UIApplication.shared.applicationState != .active
             || !(homeReady || top is JieliReminderNotifyViewController) {
             scheduleGoalSync(after: 1)
             return
@@ -336,4 +486,5 @@ final class JieliReminderNotifyManager: NSObject {
 
 extension Notification.Name {
     static let jieliRemindersChanged = Notification.Name("jieliRemindersChanged")
+    fileprivate static let deviceWorkoutSyncRequested = Notification.Name("HwDeviceRequestWorkoutSyncNotification")
 }

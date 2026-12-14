@@ -71,9 +71,20 @@ class FeatureBaseViewController: UIViewController {
 }
 
 final class WorkoutRequestViewController: FeatureBaseViewController {
-    private var cancelListener: (() -> Void)?
+    // Register once, as in ProbeViewController. Swift can create a new block on removal.
+    private static weak var listeningPage: WorkoutRequestViewController?
+    private static let registerListener: Void = {
+        HwBluetoothSDK.sharedInstance().addDeviceWorkoutRequestListener { type in
+            let received = Date()
+            DispatchQueue.main.async {
+                guard let page = listeningPage, received >= page.listeningSince else { return }
+                page.startRequestedWorkout(type, received: received)
+            }
+        }
+    }()
+
+    private var listeningSince = Date.distantFuture
     private var entries: [(id: UUID, text: String)] = []
-    private var listeningSession: UUID?
     private var isStarting = false
 
     override func buildActions() {
@@ -88,16 +99,10 @@ final class WorkoutRequestViewController: FeatureBaseViewController {
     }
 
     private func startListening() {
-        guard cancelListener == nil else { return }
-        let session = UUID()
-        listeningSession = session
-        cancelListener = DemoListenForWorkoutRequests { [weak self] type in
-            let received = Date()
-            DispatchQueue.main.async {
-                guard let self, self.listeningSession == session else { return }
-                self.startRequestedWorkout(type, received: received)
-            }
-        }
+        guard Self.listeningPage !== self else { return }
+        listeningSince = Date()
+        _ = Self.registerListener
+        Self.listeningPage = self
         statusLabel.text = L10n.tr("workout_request_active")
     }
 
@@ -135,9 +140,7 @@ final class WorkoutRequestViewController: FeatureBaseViewController {
     }
 
     private func stopListening() {
-        listeningSession = nil
-        cancelListener?()
-        cancelListener = nil
+        if Self.listeningPage === self { Self.listeningPage = nil }
         statusLabel.text = L10n.tr("workout_request_idle")
     }
 
@@ -145,8 +148,6 @@ final class WorkoutRequestViewController: FeatureBaseViewController {
         super.viewDidDisappear(animated)
         stopListening()
     }
-
-    deinit { cancelListener?() }
 }
 
 final class ProbeViewController: FeatureBaseViewController {

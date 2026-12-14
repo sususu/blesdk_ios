@@ -136,10 +136,16 @@ final class HomeViewController: UIViewController, UIGestureRecognizerDelegate {
             makeAction("raise_hand_light", action: #selector(tapRaiseHand)),
             makeAction("weather_switch_title", action: #selector(tapWeatherSwitch)),
             makeAction("jieli_alarms", action: #selector(tapJieliAlarms)),
-            makeAction("jieli_reminder_notify", action: #selector(tapReminderNotify)),
             makeAction("notify", action: #selector(tapNotify)),
             makeAction("notify_switch", action: #selector(tapNotifySwitch)),
             makeAction("e_card", action: #selector(tapECard))
+        ]))
+
+        let listeners = makeSection("home_listeners")
+        listeners.addArrangedSubview(UIHelpers.makeGrid([
+            makeAction("probe_title", action: #selector(tapProbe)),
+            makeAction("jieli_reminder_notify", action: #selector(tapReminderNotify)),
+            makeAction("workout_request_title", action: #selector(tapWorkoutRequest))
         ]))
 
         let media = makeSection("home_media")
@@ -156,8 +162,7 @@ final class HomeViewController: UIViewController, UIGestureRecognizerDelegate {
         maintenance.addArrangedSubview(UIHelpers.makeGrid([
             makeAction("agps", action: #selector(tapAgps)),
             makeAction("ota", action: #selector(tapOta)),
-            makeAction("jieli_ota", action: #selector(tapJieliOta)),
-            makeAction("probe_title", action: #selector(tapProbe))
+            makeAction("jieli_ota", action: #selector(tapJieliOta))
         ]))
     }
 
@@ -702,6 +707,11 @@ final class HomeViewController: UIViewController, UIGestureRecognizerDelegate {
     }
     @objc private func tapReminderNotify() {
         navigationController?.pushViewController(JieliReminderNotifyViewController(), animated: true)
+    }
+
+    @objc private func tapWorkoutRequest() {
+        guard requireConnectedFeature() else { return }
+        navigationController?.pushViewController(WorkoutRequestViewController(), animated: true)
     }
 
     @objc private func tapProbe() {

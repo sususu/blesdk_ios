@@ -1348,7 +1348,7 @@ HwReminderNotifyCallback reminderCallback = ^(HwReminderNotifyType type, NSData 
 [[HwBluetoothSDK sharedInstance] removeReminderNotifyCallback:reminderCallback];
 ```
 
-Demo 入口：**首页 → 提醒与日常 → 提醒监听（杰理）**。实现见 [JieliReminderNotifyManager.swift](BleSdkDemo/Sources/Services/Jieli/JieliReminderNotifyManager.swift) 和 [事件模型](BleSdkDemo/Sources/Models/JieliReminderEvent.swift)。
+Demo 入口：**首页 → 设备监听 → 提醒监听（杰理）**。实现见 [JieliReminderNotifyManager.swift](BleSdkDemo/Sources/Services/Jieli/JieliReminderNotifyManager.swift) 和 [事件模型](BleSdkDemo/Sources/Models/JieliReminderEvent.swift)。
 
 - 对齐 hawofit 的 19 类事件：饮水、洗手、低电、久坐、四项每日目标、易孕期、生理期、闹钟和八类自定义提醒。SDK 中其他类型暂不展示，与参考实现保持一致。
 - 闹钟载荷为两个字节的小时、分钟；检查长度及 `0...23` / `0...59` 范围，缺失或无效时回退到接收时刻，以系统时间格式显示。

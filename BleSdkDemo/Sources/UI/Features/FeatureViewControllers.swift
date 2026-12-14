@@ -70,6 +70,85 @@ class FeatureBaseViewController: UIViewController {
     }
 }
 
+final class WorkoutRequestViewController: FeatureBaseViewController {
+    private var cancelListener: (() -> Void)?
+    private var entries: [(id: UUID, text: String)] = []
+    private var listeningSession: UUID?
+    private var isStarting = false
+
+    override func buildActions() {
+        title = L10n.tr("workout_request_title")
+        statusLabel.text = L10n.tr("workout_request_idle")
+        addAction(L10n.tr("probe_start")) { [weak self] in self?.startListening() }
+        addAction(L10n.tr("probe_stop")) { [weak self] in self?.stopListening() }
+        addAction(L10n.tr("ai_clear_log")) { [weak self] in
+            self?.entries.removeAll()
+            self?.resultLabel.text = nil
+        }
+    }
+
+    private func startListening() {
+        guard cancelListener == nil else { return }
+        let session = UUID()
+        listeningSession = session
+        cancelListener = DemoListenForWorkoutRequests { [weak self] type in
+            let received = Date()
+            DispatchQueue.main.async {
+                guard let self, self.listeningSession == session else { return }
+                self.startRequestedWorkout(type, received: received)
+            }
+        }
+        statusLabel.text = L10n.tr("workout_request_active")
+    }
+
+    private func startRequestedWorkout(_ type: HwWorkoutType, received: Date) {
+        let time = DateFormatter.localizedString(from: received, dateStyle: .none, timeStyle: .medium)
+        let key = "workout_request_type_\(type.rawValue)"
+        let name = L10n.tr(key)
+        let label = name == key ? "HwWorkoutType" : name
+        let request = "\(time)  \(label) (\(type.rawValue))"
+        let id = UUID()
+        let state = isStarting ? "workout_request_busy" : "jl_notify_workout_starting"
+        entries.insert((id, "\(request) · \(L10n.tr(state))"), at: 0)
+        if entries.count > 100 { entries.removeLast() }
+        renderEntries()
+        guard !isStarting else { return }
+
+        // Pass the watch's HwWorkoutType through unchanged, including types without a display name.
+        isStarting = true
+        repo.sdk.startWorkout(with: type) { [weak self] success, error in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.isStarting = false
+                guard let index = self.entries.firstIndex(where: { $0.id == id }) else { return }
+                let result = success && error == nil
+                    ? L10n.tr("workout_request_started")
+                    : L10n.tr("workout_request_failed", error?.localizedDescription ?? L10n.tr("feature_failed"))
+                self.entries[index].text = "\(request) · \(result)"
+                self.renderEntries()
+            }
+        }
+    }
+
+    private func renderEntries() {
+        resultLabel.text = entries.map { $0.text }.joined(separator: "\n")
+    }
+
+    private func stopListening() {
+        listeningSession = nil
+        cancelListener?()
+        cancelListener = nil
+        statusLabel.text = L10n.tr("workout_request_idle")
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        stopListening()
+    }
+
+    deinit { cancelListener?() }
+}
+
 final class ProbeViewController: FeatureBaseViewController {
     // Register once because Swift can bridge the same closure to different Objective-C blocks.
     private static let registerProbeListener: Void = {

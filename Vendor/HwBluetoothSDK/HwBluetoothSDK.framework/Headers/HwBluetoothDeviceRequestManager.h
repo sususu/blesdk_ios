@@ -162,6 +162,7 @@ typedef void (^HwGoalUpdatedCallback)(HwGoalType type, NSInteger val);
 typedef void (^HwGoalsUpdatedCallback)(NSArray<HwGoalValue *> *_Nonnull goalValues);
 typedef void (^HwHealthDataUpdatedCallback)(NSInteger step, NSInteger distance, NSInteger calories, NSInteger duration, NSInteger activeCount);
 typedef void (^HwSpO2StateUpdatedCallback)(BOOL monitoring);
+typedef void (^HwDeviceWorkoutRequestCallback)(HwWorkoutType type);
 typedef void (^HwRequestGpsLocationCallback)(BOOL requestGps);
 typedef void (^HwAppStatusRequestCallback)(void);
 typedef void (^HwStartRecordingCallback)(int type, int language, int outputLanguage);
@@ -264,6 +265,10 @@ typedef void (^HwAiSubscriptionInfoRequestCallback)(NSString *_Nullable mac);
 - (void) addWatchfaceIdChangedCallback:(HwWatchfaceIdChangedCallback _Nonnull)callback;
 - (void) removeWatchfaceIdChangedCallback:(HwWatchfaceIdChangedCallback _Nonnull)callback;
 - (void) removeAllWatchfaceIdChangedCallbacks;
+
+- (void) addDeviceWorkoutRequestListener:(HwDeviceWorkoutRequestCallback _Nonnull)callback;
+- (void) removeDeviceWorkoutRequestListener:(HwDeviceWorkoutRequestCallback _Nonnull)callback;
+- (void) removeAllDeviceWorkoutRequestListeners;
 
 - (void) addDeviceRequestGpsLocationListener:(HwRequestGpsLocationCallback _Nonnull)callback;
 - (void) removeDeviceRequestGpsLocationListener:(HwRequestGpsLocationCallback _Nonnull)callback;

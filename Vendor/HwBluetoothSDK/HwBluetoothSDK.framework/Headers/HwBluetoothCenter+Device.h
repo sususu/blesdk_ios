@@ -651,6 +651,7 @@ typedef void (^HwGpsShouldUpdateCallback)(long validStartTime, long validEndTime
 - (HwBluetoothTask *_Nullable) setWeatherFeatureSwitch:(BOOL)on
                                               callback:(HwBoolCallback _Nullable)callback;
 
+
 /*! @brief
  获取系统的语言类型（非蓝牙指令）[get system language]
  

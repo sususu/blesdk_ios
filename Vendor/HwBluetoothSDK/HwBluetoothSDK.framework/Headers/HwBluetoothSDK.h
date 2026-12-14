@@ -53,7 +53,7 @@
 #import "HwMonitorDataType.h"
 #import "HwManufacturerAdvertiseInfo.h"
 
-#define HwBluetoothSDK_Version @"3.2.17"
+#define HwBluetoothSDK_Version @"3.2.18"
 
 /**
  3.2.15:
@@ -691,6 +691,10 @@ Start to bind with watch
 - (void) removeWatchfaceIdChangedListener:(HwWatchfaceIdChangedCallback _Nonnull)callback;
 - (void) removeAllWatchfaceIdChangedListeners;
 
+- (void) addDeviceWorkoutRequestListener:(HwDeviceWorkoutRequestCallback _Nonnull)callback;
+- (void) removeDeviceWorkoutRequestListener:(HwDeviceWorkoutRequestCallback _Nonnull)callback;
+- (void) removeAllDeviceWorkoutRequestListeners;
+
 - (void) addDeviceRequestGpsLocationListener:(HwRequestGpsLocationCallback _Nonnull)callback;
 - (void) removeDeviceRequestGpsLocationListener:(HwRequestGpsLocationCallback _Nonnull)callback;
 - (void) removeAllDeviceRequestGpsLocationListeners;
@@ -850,6 +854,7 @@ Start to bind with watch
 
 - (void) setWeatherFeatureSwitch:(BOOL)on
                         callback:(HwBoolCallback _Nullable)callback;
+
 
 /*! @brief
  获取系统的语言类型（非蓝牙指令）[get system language]

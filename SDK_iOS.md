@@ -1,6 +1,6 @@
 # HwBluetoothSDK 使用文档（iOS）
 
-**版本**：`3.2.17`（源码头文件宏 `HwBluetoothSDK_Version`；以运行时 `[[HwBluetoothSDK sharedInstance] version]` 为准）<br>
+**版本**：`3.2.18`（源码头文件宏 `HwBluetoothSDK_Version`；以运行时 `[[HwBluetoothSDK sharedInstance] version]` 为准）<br>
 **入口类**：`HwBluetoothSDK`（单例门面）  
 **最低 iOS 版本**：当前本地 Pod 声明 `13.0`；本 Demo 为 `14.0`<br>
 **文档分工**：[README.md](README.md) 介绍 Demo 的运行与操作；本文介绍客户 App 的 SDK 集成和接口调用。
@@ -77,7 +77,7 @@ Swift 引入：
 import HwBluetoothSDK
 ```
 
-当前本地 Pod 版本为 `3.2.17`；对外记录版本时以运行时 `version` 为准。本地 Pod 不要求私有 Specs，也无需访问内网源码仓库。若收到其它交付形式，使用随包提供的版本和安装说明。
+当前本地 Pod 版本为 `3.2.18`；对外记录版本时以运行时 `version` 为准。本地 Pod 不要求私有 Specs，也无需访问内网源码仓库。若收到其它交付形式，使用随包提供的版本和安装说明。
 
 基础蓝牙能力无需 AiSDK / WatchfaceSDK；需要思澈传输或 AI 时，再加入对应依赖。复用完整 Demo 依赖时，请同时参考 [Podfile](Podfile) 中的动态 `use_frameworks!` 和 `post_install` 配置，避免遗漏模块及头文件搜索路径。
 
@@ -224,7 +224,7 @@ didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
 |-----|------|
 | `initSDK` | 初始化内部参数、监听蓝牙状态 |
 | `destroySDK` | 释放资源、停止监听 |
-| `version` | 返回 SDK 版本字符串，如 `3.2.17` |
+| `version` | 返回 SDK 版本字符串，如 `3.2.18` |
 
 > 与 Android `init(Application, maxMTU)` 不同：iOS **无 maxMTU 入参**（由系统与设备协商决定）。
 

@@ -14,6 +14,7 @@
 "bound" = "已绑定";
 "connected" = "已连接";
 "no_device" = "未连接设备";
+"home_device_id" = "设备 ID：%@";
 "feature_ready" = "就绪";
 "feature_success" = "成功";
 "feature_failed" = "失败";
@@ -21,9 +22,14 @@
 "workout_request_title" = "手表锻炼请求";
 "workout_request_idle" = "未监听。开启监听后将自动启动手表请求的运动。";
 "workout_request_active" = "监听中，收到请求后自动启动对应运动";
-"workout_request_started" = "已启动";
+"workout_request_started" = "设备已确认运动启动";
 "workout_request_failed" = "启动失败（%@）";
 "workout_request_busy" = "上一条请求正在启动，本次已跳过";
+"workout_request_starting" = "正在发送运动启动指令，上报间隔 1 秒…";
+"workout_request_duplicate" = "运动已在进行，已忽略重复请求";
+"workout_request_ignored_hidden" = "页面不可见，已忽略本次请求";
+"workout_request_device_changed" = "设备已断开或已更换，已停止监听";
+"workout_request_stopped" = "运动已结束，可以接收下一次请求";
 "workout_request_type_0" = "其他";
 "workout_request_type_1" = "户外健走";
 "workout_request_type_2" = "户外跑步";
@@ -299,6 +305,12 @@
 "reminders_get_sedentary" = "读取久坐提醒";
 "reminders_set_sedentary" = "设置久坐提醒";
 "reminders_set_drink" = "设置喝水提醒";
+"reminders_get_drink_records" = "查询喝水记录";
+"reminders_getting_drink_records" = "正在查询喝水记录…";
+"reminders_drink_goal" = "目标：摄入 %d ml / 总目标 %d ml / 基础 %d ml / 运动补偿 %d ml";
+"reminders_drink_records_count" = "共 %d 条记录";
+"reminders_drink_records_empty" = "没有喝水记录";
+"reminders_drink_record_line" = "#%d 类型=%d %d ml %@";
 "reminders_set_wash" = "设置洗手提醒";
 "reminders_getting" = "正在读取提醒…";
 "reminders_setting" = "正在设置提醒…";

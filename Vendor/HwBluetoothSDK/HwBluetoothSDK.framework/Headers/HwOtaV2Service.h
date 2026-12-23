@@ -26,7 +26,7 @@ typedef NS_ENUM(NSUInteger, HwOtaLogLevel) {
  启动 OTA V2。
 
  ready 在设备确认 header 后成功；progress 范围为 0~1；finish 在资源清理完成后调用。
- 每条 OTA 命令按 send -> 完整响应加入共享严格 FIFO；实际写入后由共享 Channel 统一管理 60 秒超时。
+ 每条 OTA 命令按 send -> 完整响应加入共享严格 FIFO；实际写入后由共享 Channel 统一管理 10 秒超时。
  当已有任务运行时，新任务会通过 ready 和 finish 返回错误码 3002，旧任务不受影响。
  */
 - (void)startWithBinData:(NSData *)binData

@@ -486,6 +486,7 @@ LS16 多阶段绑定（专用）：
 [sdk getFirmwareVersionWithCallback:^(NSString *str, NSError *error) { }];
 [sdk getDeviceTypeWithCallback:^(NSString *str, NSError *error) { }];
 [sdk getDeviceIdWithCallback:^(NSString *str, NSError *error) { }];
+// Demo 在连接成功后读取设备 ID，并显示在首页设备卡片上。
 [sdk getDeviceMacAddressWithCallback:^(NSString *str, NSError *error) { }];
 [sdk getDeviceProtocolVersionWithCallback:^(NSInteger n, NSError *error) { }];
 [sdk getDeviceFeaturesWithCallback:^(NSData *data, NSError *error) { }];
@@ -940,6 +941,8 @@ Demo 测量期间禁止切换类型，60 秒无结束通知时主动停止；退
 
 ```objc
 [sdk startWorkoutWithType:HwWorkoutTypeOutdoorRunning callback:^(BOOL b, NSError *error) { }];
+// 手表发起运动时，Demo 使用 1 秒上报间隔，与 Android 示例一致。
+[sdk startWorkoutWithType:type dataUpdateInterval:1 callback:^(BOOL b, NSError *error) { }];
 [sdk suspendWorkoutWithCallback:^(BOOL b, NSError *error) { }];
 [sdk resumeWorkoutWithCallback:^(BOOL b, NSError *error) { }];
 [sdk stopWorkoutWithCallback:^(BOOL b, NSError *error) { }];
@@ -950,6 +953,9 @@ Demo 测量期间禁止切换类型，60 秒无结束通知时主动停止；退
     // 步数 / 距离 / 心率 / GPS 等
 }];
 [sdk addWorkoutStateUpdatedCallback:^(BOOL stopped) { }];
+[sdk addDeviceWorkoutRequestListener:^(HwWorkoutType type) {
+    // 手表通过 D8 / 0x0E 请求 App 启动对应类型的运动。
+}];
 
 // App 向手表推送实时数据（手机主 GPS 运动等场景）
 [sdk setWorkoutRealtimeData:realtimeData callback:^(BOOL b, NSError *error) { }];
@@ -1190,7 +1196,13 @@ HwStandingSetting *standing = [HwStandingSetting new];
 [sdk setStandingSetting:standing callback:^(BOOL b, NSError *error) { }];
 ```
 
-喝水记录 CRUD 见 `+DrinkWater` / `HwBluetoothDeviceRequestManager+DrinkWaterRecords`。
+喝水记录 CRUD 见 `+DrinkWater` / `HwBluetoothDeviceRequestManager+DrinkWaterRecords`。`getAllDrinkWaterRecordsWithCallback:` 的 0x80 查询响应可能分包，SDK 收齐后再回调目标汇总和记录列表。
+
+```objc
+[sdk getAllDrinkWaterRecordsWithCallback:^(HwDrinkWaterGoal *goal, NSArray<HwDrinkWaterRecord *> *records, NSError *error) { }];
+```
+
+Demo 入口：**首页 → 提醒与日常 → 闹钟 / 提醒**，点击 **查询喝水记录**。
 
 ### 11.3 一般提醒
 

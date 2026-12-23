@@ -878,6 +878,16 @@ final class BleRepository {
         }
     }
 
+    /// Queries drink-water goal and records. The 0x9B / 0x80 response may arrive in multiple packets.
+    func getAllDrinkWaterRecords(completion: @escaping (Result<(goal: HwDrinkWaterGoal?, records: [HwDrinkWaterRecord]), Error>) -> Void) {
+        sdk.getAllDrinkWaterRecords { goal, records, error in
+            DispatchQueue.main.async {
+                if let error = error { completion(.failure(error)) }
+                else { completion(.success((goal, records ?? []))) }
+            }
+        }
+    }
+
     /// Writes a demo hand-washing reminder: every day 08:00–22:00, interval 2 hours, duration 5.
     func setDemoWashHand(completion: @escaping (Result<Void, Error>) -> Void) {
         let c = HwHandwashingConfig()

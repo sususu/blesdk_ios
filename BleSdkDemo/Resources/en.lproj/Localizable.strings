@@ -14,6 +14,7 @@
 "bound" = "Bound";
 "connected" = "Connected";
 "no_device" = "No device";
+"home_device_id" = "Device ID: %@";
 "feature_ready" = "Ready";
 "feature_success" = "Success";
 "feature_failed" = "Failed";
@@ -21,9 +22,14 @@
 "workout_request_title" = "Watch Workout Requests";
 "workout_request_idle" = "Listening is off. Start listening to automatically start workouts requested by the watch.";
 "workout_request_active" = "Listening. Requested workouts will start automatically.";
-"workout_request_started" = "Started";
+"workout_request_started" = "Device acknowledged workout start";
 "workout_request_failed" = "Could not start (%@)";
 "workout_request_busy" = "Skipped while the previous workout is starting";
+"workout_request_starting" = "Sending workout start, update interval 1 second…";
+"workout_request_duplicate" = "Workout already active. Duplicate request ignored.";
+"workout_request_ignored_hidden" = "Ignored because the page is not visible";
+"workout_request_device_changed" = "Device disconnected or changed. Listening stopped.";
+"workout_request_stopped" = "Workout ended. Ready for the next request.";
 "workout_request_type_0" = "Other";
 "workout_request_type_1" = "Outdoor walking";
 "workout_request_type_2" = "Outdoor running";
@@ -299,6 +305,12 @@
 "reminders_get_sedentary" = "Get sedentary reminder";
 "reminders_set_sedentary" = "Set sedentary reminder";
 "reminders_set_drink" = "Set drink-water reminder";
+"reminders_get_drink_records" = "Get drink-water records";
+"reminders_getting_drink_records" = "Getting drink-water records…";
+"reminders_drink_goal" = "Goal: intake %d ml / total %d ml / base %d ml / exercise %d ml";
+"reminders_drink_records_count" = "%d records";
+"reminders_drink_records_empty" = "No drink-water records";
+"reminders_drink_record_line" = "#%d type=%d %d ml %@";
 "reminders_set_wash" = "Set wash-hand reminder";
 "reminders_getting" = "Getting reminder…";
 "reminders_setting" = "Setting reminder…";

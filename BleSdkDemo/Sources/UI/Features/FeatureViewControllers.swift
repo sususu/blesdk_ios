@@ -74,18 +74,31 @@ final class WorkoutRequestViewController: FeatureBaseViewController {
     // Register once, as in ProbeViewController. Swift can create a new block on removal.
     private static weak var listeningPage: WorkoutRequestViewController?
     private static let registerListener: Void = {
-        HwBluetoothSDK.sharedInstance().addDeviceWorkoutRequestListener { type in
+        let sdk = HwBluetoothSDK.sharedInstance()
+        sdk.addDeviceWorkoutRequestListener { type in
             let received = Date()
             DispatchQueue.main.async {
                 guard let page = listeningPage, received >= page.listeningSince else { return }
                 page.startRequestedWorkout(type, received: received)
             }
         }
+        // JT01 can end a workout with realtime STOPPED alone, without a separate stop callback.
+        sdk.addWorkoutRealtimeDataUpdateListener { data in
+            guard data.state == .stopped else { return }
+            DispatchQueue.main.async { listeningPage?.workoutDidStop() }
+        }
+        sdk.addWorkoutStateUpdatedCallback { stopped in
+            guard stopped else { return }
+            DispatchQueue.main.async { listeningPage?.workoutDidStop() }
+        }
     }()
 
     private var listeningSince = Date.distantFuture
     private var entries: [(id: UUID, text: String)] = []
     private var isStarting = false
+    private var workoutRunning = false
+    private var pageVisible = false
+    private var listeningMac: String?
 
     override func buildActions() {
         title = L10n.tr("workout_request_title")
@@ -98,9 +111,19 @@ final class WorkoutRequestViewController: FeatureBaseViewController {
         }
     }
 
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        pageVisible = true
+    }
+
     private func startListening() {
         guard Self.listeningPage !== self else { return }
+        guard repo.isConnected(), let mac = repo.connectedMac(), !mac.isEmpty else {
+            statusLabel.text = L10n.tr("status_need_connect")
+            return
+        }
         listeningSince = Date()
+        listeningMac = mac
         _ = Self.registerListener
         Self.listeningPage = self
         statusLabel.text = L10n.tr("workout_request_active")
@@ -112,21 +135,47 @@ final class WorkoutRequestViewController: FeatureBaseViewController {
         let name = L10n.tr(key)
         let label = name == key ? "HwWorkoutType" : name
         let request = "\(time)  \(label) (\(type.rawValue))"
+
+        // Match Android: only handle the request while this page is visible and the app is active.
+        guard pageVisible, UIApplication.shared.applicationState == .active else {
+            appendEntry("\(request) · \(L10n.tr("workout_request_ignored_hidden"))")
+            return
+        }
+        guard repo.isConnected(),
+              let mac = listeningMac,
+              mac.caseInsensitiveCompare(repo.connectedMac() ?? "") == .orderedSame else {
+            appendEntry("\(request) · \(L10n.tr("workout_request_device_changed"))")
+            stopListening()
+            statusLabel.text = L10n.tr("workout_request_device_changed")
+            return
+        }
+        if isStarting || workoutRunning {
+            appendEntry("\(request) · \(L10n.tr(isStarting ? "workout_request_busy" : "workout_request_duplicate"))")
+            if !isStarting { statusLabel.text = L10n.tr("workout_request_duplicate") }
+            return
+        }
+
         let id = UUID()
-        let state = isStarting ? "workout_request_busy" : "jl_notify_workout_starting"
-        entries.insert((id, "\(request) · \(L10n.tr(state))"), at: 0)
+        entries.insert((id, "\(request) · \(L10n.tr("workout_request_starting"))"), at: 0)
         if entries.count > 100 { entries.removeLast() }
         renderEntries()
-        guard !isStarting else { return }
 
-        // Pass the watch's HwWorkoutType through unchanged, including types without a display name.
+        // Pass the watch's HwWorkoutType through unchanged. Android starts with a 1-second update interval.
         isStarting = true
-        repo.sdk.startWorkout(with: type) { [weak self] success, error in
+        statusLabel.text = L10n.tr("workout_request_starting")
+        repo.sdk.startWorkout(with: type, dataUpdateInterval: 1) { [weak self] success, error in
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.isStarting = false
+                let started = success && error == nil
+                if started { self.workoutRunning = true }
+                if Self.listeningPage === self {
+                    self.statusLabel.text = started
+                        ? L10n.tr("workout_request_started")
+                        : L10n.tr("workout_request_failed", error?.localizedDescription ?? L10n.tr("feature_failed"))
+                }
                 guard let index = self.entries.firstIndex(where: { $0.id == id }) else { return }
-                let result = success && error == nil
+                let result = started
                     ? L10n.tr("workout_request_started")
                     : L10n.tr("workout_request_failed", error?.localizedDescription ?? L10n.tr("feature_failed"))
                 self.entries[index].text = "\(request) · \(result)"
@@ -135,17 +184,34 @@ final class WorkoutRequestViewController: FeatureBaseViewController {
         }
     }
 
+    private func workoutDidStop() {
+        guard workoutRunning || isStarting else { return }
+        workoutRunning = false
+        if Self.listeningPage === self {
+            statusLabel.text = L10n.tr("workout_request_active")
+        }
+        appendEntry(L10n.tr("workout_request_stopped"))
+    }
+
+    private func appendEntry(_ text: String) {
+        entries.insert((UUID(), text), at: 0)
+        if entries.count > 100 { entries.removeLast() }
+        renderEntries()
+    }
+
     private func renderEntries() {
         resultLabel.text = entries.map { $0.text }.joined(separator: "\n")
     }
 
     private func stopListening() {
         if Self.listeningPage === self { Self.listeningPage = nil }
+        listeningMac = nil
         statusLabel.text = L10n.tr("workout_request_idle")
     }
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
+        pageVisible = false
         stopListening()
     }
 }
@@ -421,6 +487,13 @@ final class AlarmsViewController: FeatureBaseViewController {
                 }
             }
         }
+        addAction(L10n.tr("reminders_get_drink_records")) {
+            self.run(L10n.tr("reminders_getting_drink_records")) { done in
+                self.repo.getAllDrinkWaterRecords { result in
+                    done(result.map { self.formatDrinkWaterQuery($0.goal, records: $0.records) })
+                }
+            }
+        }
         addAction(L10n.tr("reminders_set_wash")) {
             self.run(L10n.tr("reminders_setting")) { done in
                 self.repo.setDemoWashHand { result in
@@ -450,6 +523,28 @@ final class AlarmsViewController: FeatureBaseViewController {
             content.isEmpty ? "-" : content,
             formatWeekMask(weekRaw)
         )
+    }
+
+    /// 0x9B query may return multiple packets; SDK assembles them before this callback.
+    private func formatDrinkWaterQuery(_ goal: HwDrinkWaterGoal?, records: [HwDrinkWaterRecord]) -> String {
+        let goalText = L10n.tr(
+            "reminders_drink_goal",
+            goal?.totalIntake ?? 0,
+            goal?.totalGoal ?? 0,
+            goal?.baseGoal ?? 0,
+            goal?.exerciseGoal ?? 0
+        )
+        let recordText: String
+        if records.isEmpty {
+            recordText = L10n.tr("reminders_drink_records_empty")
+        } else {
+            recordText = records.map { record in
+                let date = Date(timeIntervalSince1970: record.time)
+                let time = DateFormatter.localizedString(from: date, dateStyle: .short, timeStyle: .medium)
+                return L10n.tr("reminders_drink_record_line", record.recordId, record.drinkType.rawValue, record.amount, time)
+            }.joined(separator: "\n")
+        }
+        return goalText + "\n" + L10n.tr("reminders_drink_records_count", records.count) + "\n" + recordText
     }
 
     /// 对齐 Android `getSedentary`：开关 / 时段 / 间隔（秒）/ 重复周

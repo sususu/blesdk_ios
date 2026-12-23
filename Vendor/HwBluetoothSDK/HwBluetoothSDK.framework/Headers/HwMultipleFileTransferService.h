@@ -31,7 +31,7 @@ typedef void(^MftLogBlock)(NSString *logMessage);
  启动多文件传输。
 
  ready 只在设备允许下发时成功；progress 范围为 0~1；finish 在业务资源清理后调用。
- 每条 MFT 命令按 send -> 完整响应加入共享严格 FIFO；实际写入后由共享 Channel 统一管理 60 秒超时。
+ 每条 MFT 命令按 send -> 完整响应加入共享严格 FIFO；实际写入后由共享 Channel 统一管理 10 秒超时。
  运行中再次启动时，新调用只会收到错误码 3002 的 finish，原会话不受影响。
  */
 - (void)startWithFileModels:(NSArray<HwMultipleFileTransferModel *> *)fileModels

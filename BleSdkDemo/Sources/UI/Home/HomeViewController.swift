@@ -7,6 +7,8 @@ final class HomeViewController: UIViewController, UIGestureRecognizerDelegate {
 
     private var phase: DevicePhase = .idle
     private var device: BleDeviceItem?
+    private var deviceId: String?
+    private var deviceIdRequest = 0
     private var bound = false
     private var busy = false
     var isPerformingOperation: Bool { busy }
@@ -431,6 +433,8 @@ final class HomeViewController: UIViewController, UIGestureRecognizerDelegate {
             bound = true
             phase = .bound
             device = BleDeviceItem(name: saved.name, macAddress: saved.macAddress)
+            let savedId = saved.deviceId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            deviceId = savedId.isEmpty ? nil : savedId
             repo.setAutoReconnectEnabled(true)
             statusLabel.text = L10n.tr("status_bound_local")
             appendLog(L10n.tr("log_load_bound", saved.macAddress))
@@ -453,7 +457,9 @@ final class HomeViewController: UIViewController, UIGestureRecognizerDelegate {
             phase = bound ? .bound : .connected
             statusLabel.text = L10n.tr("status_connected", name ?? mac ?? "")
             appendLog(L10n.tr("log_conn_connected"))
+            refreshDeviceId()
         case .disconnected:
+            deviceIdRequest += 1
             if phase == .unbinding { return }
             statusLabel.text = bound
                 ? (manualDisconnect ? L10n.tr("status_manual_disconnect") : L10n.tr("status_bound_disconnected"))
@@ -473,10 +479,31 @@ final class HomeViewController: UIViewController, UIGestureRecognizerDelegate {
         refreshUI()
     }
 
+    /// Align Android home: after connect, read the device ID once and show it on the device card.
+    private func refreshDeviceId() {
+        guard repo.isConnected(), let mac = repo.connectedMac(), !mac.isEmpty else { return }
+        deviceIdRequest += 1
+        let request = deviceIdRequest
+        repo.getDeviceId { [weak self] result in
+            guard let self, request == self.deviceIdRequest else { return }
+            guard self.repo.isConnected(),
+                  mac.caseInsensitiveCompare(self.repo.connectedMac() ?? "") == .orderedSame else { return }
+            switch result {
+            case .success(let value):
+                let id = value.trimmingCharacters(in: .whitespacesAndNewlines)
+                self.deviceId = id.isEmpty ? nil : id
+                if id.isEmpty { self.appendLog("getDeviceId: empty device ID") }
+            case .failure(let error):
+                self.appendLog("getDeviceId: \(error.localizedDescription)")
+            }
+            self.refreshUI()
+        }
+    }
+
     private func refreshUI() {
         if let d = device {
             let state = bound ? L10n.tr("bound") : L10n.tr("connected")
-            deviceLabel.text = "\(d.name ?? L10n.tr("unknown_device"))\n\(d.macAddress)\n\(state)"
+            deviceLabel.text = "\(d.name ?? L10n.tr("unknown_device"))\n\(d.macAddress)\n\(L10n.tr("home_device_id", deviceId ?? "--"))\n\(state)"
         } else {
             deviceLabel.text = L10n.tr("no_device")
         }
@@ -537,6 +564,7 @@ final class HomeViewController: UIViewController, UIGestureRecognizerDelegate {
             self?.phase = self?.bound == true ? .bound : .connected
             self?.statusLabel.text = L10n.tr("status_connected", item.name ?? item.macAddress)
             self?.appendLog(L10n.tr("log_connect_success", item.macAddress))
+            self?.refreshDeviceId()
             self?.refreshUI()
         }
         navigationController?.pushViewController(vc, animated: true)
@@ -557,6 +585,11 @@ final class HomeViewController: UIViewController, UIGestureRecognizerDelegate {
             if let d = self.device {
                 self.repo.saveBoundDevice(mac: d.macAddress, name: d.name, info: info)
                 self.appendLog(L10n.tr("log_bound_saved", d.macAddress))
+            }
+            if let id = info?.id?.trimmingCharacters(in: .whitespacesAndNewlines), !id.isEmpty {
+                self.deviceId = id
+            } else {
+                self.refreshDeviceId()
             }
             self.statusLabel.text = L10n.tr("status_bind_success")
             self.refreshUI()
@@ -658,6 +691,8 @@ final class HomeViewController: UIViewController, UIGestureRecognizerDelegate {
             self.bound = false
             self.phase = .idle
             self.device = nil
+            self.deviceId = nil
+            self.deviceIdRequest += 1
             self.syncSummary = ""
             self.manualDisconnect = false
             self.statusLabel.text = L10n.tr("status_unbound")

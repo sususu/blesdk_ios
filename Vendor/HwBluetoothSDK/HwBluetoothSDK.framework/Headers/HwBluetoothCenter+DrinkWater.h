@@ -20,7 +20,7 @@ typedef void (^HwDrinkWaterRecordIdsCallback)(NSArray<NSNumber *> * _Nullable id
 @interface HwBluetoothCenter (DrinkWater)
 
 - (HwBluetoothTask *)getAvailableDrinkWaterRecordIdsWithCallback:(HwDrinkWaterRecordIdsCallback)callback;
-/** 0x9B / 0x70 / 类型 0x00：查询喝水设置（含目标汇总 + 记录）。 */
+/** 0x9B / 0x70 / 类型 0x00：查询喝水设置（含目标汇总 + 记录，0x80 可能分包）。 */
 - (HwBluetoothTask *)getAllDrinkWaterRecordsWithCallback:(HwDrinkWaterRecordsCallback)callback;
 - (HwBluetoothTask *)addDrinkWaterRecord:(HwDrinkWaterRecord *)record callback:(HwBoolCallback)callback;
 - (HwBluetoothTask *)editDrinkWaterRecord:(HwDrinkWaterRecord *)record callback:(HwBoolCallback)callback;
